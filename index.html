@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#070817">
+<title>GAMEWORLD — Cyber Gaming Hub</title>
+<style>
+:root{--bg:#070817;--panel:#10142b;--panel2:#171d3b;--line:#303a68;--cyan:#25e7ff;--violet:#a855f7;--pink:#ff3cac;--txt:#f5f7ff;--muted:#aab2d3;--green:#52f2b2}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 10% -10%,#27316b88,transparent 38%),radial-gradient(ellipse at 95% 12%,#65208055,transparent 34%),var(--bg);color:var(--txt);font-family:system-ui,Arial,sans-serif;min-height:100vh}
+button,input,select{font:inherit}button{cursor:pointer}
+header{position:sticky;top:0;z-index:10;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:13px clamp(14px,5vw,60px);background:#080a1beF;border-bottom:1px solid #34406b;backdrop-filter:blur(15px)}
+.logo{font-weight:1000;font-size:clamp(20px,4vw,29px);letter-spacing:2px;text-shadow:0 0 16px #25e7ff88}.logo b{color:var(--cyan)}
+nav{display:flex;align-items:center;gap:17px}nav a{color:#dce2ff;text-decoration:none;font-size:14px}nav a:hover{color:var(--cyan)}
+.btn{border:1px solid transparent;border-radius:10px;padding:10px 15px;font-weight:800;transition:.18s}
+.btn:hover{transform:translateY(-2px);filter:brightness(1.12)}
+.primary{background:linear-gradient(110deg,var(--cyan),#9e8aff);color:#07101e;box-shadow:0 0 22px #25e7ff33}
+.ghost{background:#171d3b;border-color:#3c4777;color:#e9edff}.danger{background:#451a35;border-color:#a33d76;color:#ffd9ee}
+.hero{padding:62px 18px 44px;text-align:center;max-width:1000px;margin:auto}
+.pill{display:inline-block;padding:7px 13px;border:1px solid #25e7ff88;border-radius:99px;color:var(--cyan);background:#25e7ff0c;font-size:11px;letter-spacing:2px;font-weight:800}
+h1{font-size:clamp(39px,9vw,78px);line-height:1.02;margin:19px 0 12px;letter-spacing:1px}h1 span{color:var(--cyan);text-shadow:0 0 12px #25e7ff,0 0 34px #25e7ff77}
+.hero p{max-width:620px;margin:0 auto 22px;color:var(--muted);line-height:1.7}
+.wrap{max-width:1200px;margin:auto;padding:0 clamp(13px,4vw,42px) 55px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:0 auto 30px}
+.stat{background:#111630bb;border:1px solid var(--line);border-radius:14px;padding:15px;text-align:center}.stat strong{display:block;color:var(--cyan);font-size:25px}.stat span{font-size:12px;color:var(--muted)}
+.heading{display:flex;justify-content:space-between;align-items:end;gap:10px;margin:27px 0 15px}.heading h2{margin:0;font-size:23px}.muted{color:var(--muted);font-size:13px}
+.toolbar{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:17px}
+.search{flex:1;min-width:200px;max-width:430px;background:#10142b;border:1px solid var(--line);border-radius:11px;color:white;padding:12px 14px;outline:none}.search:focus,.field:focus{border-color:var(--cyan);box-shadow:0 0 0 3px #25e7ff17}
+.filters{display:flex;gap:7px;flex-wrap:wrap}.filter{border:1px solid var(--line);background:#111630;color:#cbd2f3;border-radius:99px;padding:8px 13px}.filter.active{color:var(--cyan);border-color:var(--cyan);background:#25e7ff12}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:17px}
+.card{overflow:hidden;border-radius:16px;background:linear-gradient(145deg,#171e40,#0e1229);border:1px solid #303a68;box-shadow:0 12px 28px #0005;transition:.22s;position:relative}
+.card:hover{transform:translateY(-5px);border-color:#25e7ff99;box-shadow:0 15px 34px #25e7ff19}
+.art{height:145px;display:grid;place-items:center;position:relative;overflow:hidden;background:linear-gradient(135deg,#153e62,#422064)}
+.art:before,.art:after{content:"";position:absolute;width:190px;height:190px;border:1px solid #ffffff24;transform:rotate(35deg)}.art:after{width:125px;height:125px}
+.art .emoji{font-size:62px;z-index:1;filter:drop-shadow(0 0 14px #25e7ff)}
+.art.racing{background:linear-gradient(135deg,#511b3c,#142c58)}.art.puzzle{background:linear-gradient(135deg,#16494c,#3a1b5c)}.art.action{background:linear-gradient(135deg,#163c5b,#54235d)}
+.cardbody{padding:15px}.card h3{font-size:17px;margin:0 0 6px}.desc{color:var(--muted);font-size:12px;line-height:1.5;min-height:36px;margin:0 0 12px}
+.meta{display:flex;justify-content:space-between;align-items:center;gap:7px;margin-bottom:12px}.cat{color:var(--cyan);border:1px solid #25e7ff55;border-radius:99px;padding:4px 8px;font-size:10px;text-transform:uppercase}.rating{font-size:12px;color:#ffd76a}
+.cardactions{display:flex;gap:8px}.cardactions button{flex:1;padding:9px 7px;font-size:12px}
+.empty{display:none;text-align:center;padding:34px;border:1px dashed var(--line);border-radius:13px;color:var(--muted)}
+.adslot{margin:27px 0;padding:17px;text-align:center;border:1px dashed #59618b;border-radius:13px;color:#858eaf;background:#0d1024;font-size:12px}
+.about{margin-top:35px;background:#10142bbb;border:1px solid var(--line);border-radius:16px;padding:21px}.about p,.about li{color:var(--muted);line-height:1.7}
+footer{text-align:center;color:#8991b4;border-top:1px solid #252d52;padding:23px;font-size:12px}
+.modal{display:none;position:fixed;inset:0;z-index:30;background:#03040deF;align-items:center;justify-content:center;padding:15px}.modal.show{display:flex}
+.dialog{width:min(700px,100%);max-height:90vh;overflow:auto;background:#10142b;border:1px solid var(--cyan);border-radius:17px;padding:20px;box-shadow:0 0 35px #25e7ff2b}
+.dialoghead{display:flex;justify-content:space-between;align-items:center;gap:10px}.dialoghead h2{margin:0;font-size:21px}
+.close{background:#242b4d;color:white;border:1px solid #46517d;border-radius:8px;padding:8px 11px}
+.field{width:100%;padding:11px 12px;border-radius:9px;border:1px solid #3a456f;background:#080c20;color:white;outline:none;margin:5px 0 12px}
+label{display:block;font-size:12px;color:#bdc6e7;margin-top:7px}
+.formgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 12px}
+.note{font-size:12px;line-height:1.6;color:var(--muted);background:#1b2141;padding:11px;border-radius:9px;margin:10px 0}
+#gameFrame{width:100%;height:65vh;border:1px solid var(--line);border-radius:10px;background:white}
+#miniArea{text-align:center;padding:20px;min-height:190px}#miniArea .big{font-size:35px;color:var(--cyan);font-weight:900}
+.adminlist{display:grid;gap:8px;margin-top:14px}.adminrow{display:flex;align-items:center;justify-content:space-between;gap:10px;background:#171d3b;padding:10px;border-radius:9px;font-size:13px}
+@media(max-width:620px){header{padding:11px 13px}nav{gap:10px}nav a{font-size:12px}nav a:nth-child(2){display:none}.hero{padding:48px 15px 32px}.stats{gap:7px}.stat{padding:11px 5px}.stat strong{font-size:21px}.stat span{font-size:10px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.art{height:110px}.art .emoji{font-size:49px}.cardbody{padding:11px}.card h3{font-size:14px}.desc{font-size:11px}.cardactions{flex-direction:column}.formgrid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+ <div class="logo">GAME<b>WORLD</b></div>
+ <nav><a href="#home">Home</a><a href="#games">Games</a><a href="#about">About</a><button class="btn ghost" id="adminOpen">⚙ Admin</button></nav>
+</header>
+<section class="hero" id="home">
+ <div class="pill">⚡ CYBER GAMING UNIVERSE</div>
+ <h1>ENTER <span>GAMEWORLD</span></h1>
+ <p>Discover games, challenge your skills and explore new adventures. Your gaming world starts here.</p>
+ <a class="btn primary" href="#games">🎮 EXPLORE GAMES</a>
+</section>
+<main class="wrap">
+ <section class="stats">
+  <div class="stat"><strong id="totalGames">3</strong><span>GAMES</span></div>
+  <div class="stat"><strong id="totalPlays">0</strong><span>PLAYS ON THIS DEVICE</span></div>
+  <div class="stat"><strong>24/7</strong><span>GAMING ZONE</span></div>
+ </section>
+ <div class="heading" id="games"><h2>🔥 Game Library</h2><span class="muted" id="resultCount">3 games</span></div>
+ <div class="toolbar">
+  <input id="search" class="search" type="search" placeholder="🔎 Search games..." aria-label="Search games">
+  <div class="filters"><button class="filter active" data-cat="All">All</button><button class="filter" data-cat="Arcade">Arcade</button><button class="filter" data-cat="Puzzle">Puzzle</button><button class="filter" data-cat="Racing">Racing</button><button class="filter" data-cat="Action">Action</button></div>
+ </div>
+ <section class="grid" id="grid"></section><div class="empty" id="empty">No games found. Try another search.</div>
+ <div class="adslot">ADVERTISEMENT SPACE — Ad network approval ke baad yahan ad code add karein.</div>
+ <section class="about" id="about"><h2>🌌 About GAMEWORLD</h2><p>GAMEWORLD is an independent gaming hub. Play the built-in mini games or add your own browser games using the Admin panel.</p><ul><li>Mobile and desktop friendly layout</li><li>Search and category filters</li><li>Game ratings and local play counters</li></ul><p><b>Owner:</b> Replace this line with your YouTube channel name.</p></section>
+</main>
+<footer>© <span id="year"></span> GAMEWORLD • PLAY. EXPLORE. REPEAT.</footer>
+
+<div class="modal" id="adminModal"><div class="dialog">
+ <div class="dialoghead"><h2>⚙ GAMEWORLD Admin Panel</h2><button class="close" data-close="adminModal">✕</button></div>
+ <div id="adminLogin">
+  <p class="muted">Admin PIN enter karo. Default demo PIN: <b>2468</b></p>
+  <input class="field" id="pin" type="password" inputmode="numeric" placeholder="Admin PIN">
+  <button class="btn primary" id="loginBtn">UNLOCK ADMIN</button>
+ </div>
+ <div id="adminContent" hidden>
+  <div class="note"><b>Game add karne ka tarika:</b> Game ko pehle internet par host karo, phir uska direct HTML/game URL yahan paste karo. Sirf apne ya permission wale games add karo.</div>
+  <div class="formgrid">
+   <div><label>Game name</label><input class="field" id="gName" placeholder="My 3D Village"></div>
+   <div><label>Category</label><select class="field" id="gCat"><option>Arcade</option><option>Puzzle</option><option>Racing</option><option>Action</option></select></div>
+   <div><label>Game URL (https://...)</label><input class="field" id="gUrl" placeholder="https://example.com/game/"></div>
+   <div><label>Emoji / icon</label><input class="field" id="gEmoji" maxlength="5" placeholder="🎮" value="🎮"></div>
+  </div>
+  <label>Short description</label><input class="field" id="gDesc" placeholder="Describe your game">
+  <button class="btn primary" id="addGame">＋ ADD GAME</button>
+  <h3 style="margin:22px 0 8px">Manage games</h3><div id="adminList" class="adminlist"></div>
+  <div class="note">Note: is demo admin panel ke changes sirf isi browser/device mein save hote hain. Public website par sab visitors ko dikhane ke liye updated game list ko site files mein publish karna hoga ya shared database/backend connect karna hoga. PIN bhi demo protection hai, secure user authentication nahi.</div>
+  <button class="btn ghost" id="exportBtn">⬇ EXPORT GAME LIST (JSON)</button>
+ </div>
+</div></div>
+
+<div class="modal" id="playModal"><div class="dialog">
+ <div class="dialoghead"><h2 id="playTitle">Game</h2><button class="close" data-close="playModal">✕</button></div>
+ <div id="playContent"></div>
+</div></div>
+<script>
+const defaults=[
+ {id:'tap',name:'Neon Tap Challenge',cat:'Arcade',emoji:'⚡',desc:'Tap as fast as you can in 10 seconds.',type:'tap',url:'',plays:0,rating:0,votes:0},
+ {id:'puzzle',name:'Brain Puzzle',cat:'Puzzle',emoji:'🧩',desc:'Solve a quick number puzzle.',type:'puzzle',url:'',plays:0,rating:0,votes:0},
+ {id:'racer',name:'Cyber Racer',cat:'Racing',emoji:'🏎️',desc:'A racing game slot. Add your own game URL in Admin.',type:'external',url:'',plays:0,rating:0,votes:0}
+];
+const STORE='gameworld_pro_games_v1',PLAYSTORE='gameworld_pro_plays_v1';
+let games=loadGames(),category='All',tapTimer=null;
+function loadGames(){try{const x=JSON.parse(localStorage.getItem(STORE));return Array.isArray(x)?x:defaults.map(g=>({...g}));}catch{return defaults.map(g=>({...g}));}}
+function save(){localStorage.setItem(STORE,JSON.stringify(games));}
+function escapeHTML(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function render(){
+ const q=document.getElementById('search').value.toLowerCase();const shown=games.filter(g=>(category==='All'||g.cat===category)&&(`${g.name} ${g.desc} ${g.cat}`).toLowerCase().includes(q));
+ document.getElementById('grid').innerHTML=shown.map(g=>`<article class="card"><div class="art ${g.cat.toLowerCase()}"><span class="emoji">${escapeHTML(g.emoji||'🎮')}</span></div><div class="cardbody"><h3>${escapeHTML(g.name)}</h3><p class="desc">${escapeHTML(g.desc)}</p><div class="meta"><span class="cat">${escapeHTML(g.cat)}</span><span class="rating">★ ${g.votes?Number(g.rating).toFixed(1):'New'} <span style="color:#9da6c8">(${g.votes||0})</span></span></div><div class="cardactions"><button class="btn primary" onclick="playGame('${g.id}')">PLAY NOW ▶</button><button class="btn ghost" onclick="rateGame('${g.id}')">★ RATE</button></div><div class="muted" style="margin-top:9px;font-size:11px">▶ ${g.plays||0} plays</div></div></article>`).join('');
+ document.getElementById('empty').style.display=shown.length?'none':'block';document.getElementById('resultCount').textContent=shown.length+' games';document.getElementById('totalGames').textContent=games.length;document.getElementById('totalPlays').textContent=games.reduce((a,g)=>a+(g.plays||0),0);
+ renderAdminList();
+}
+function rateGame(id){const g=games.find(x=>x.id===id);if(!g)return;const v=prompt('Is game ko 1 se 5 stars rate karo:');if(v===null)return;const n=Number(v);if(!Number.isInteger(n)||n<1||n>5){alert('1 se 5 ke beech number likho.');return;}g.rating=((g.rating||0)*(g.votes||0)+n)/((g.votes||0)+1);g.votes=(g.votes||0)+1;save();render();}
+function showPlay(){document.getElementById('playModal').classList.add('show')}
+function playGame(id){
+ const g=games.find(x=>x.id===id);if(!g)return;g.plays=(g.plays||0)+1;save();render();showPlay();
+ document.getElementById('playTitle').textContent=g.emoji+' '+g.name;
+ const box=document.getElementById('playContent');
+ if(g.type==='tap'){box.innerHTML='<div id="miniArea"><p>10 seconds mein jitni baar ho sake tap karo!</p><div class="big" id="score">0</div><p id="clock">Time: 10s</p><button class="btn primary" id="tapBtn">TAP FAST!</button><p id="tapResult" class="muted"></p></div>';let score=0,left=10,started=false;document.getElementById('tapBtn').onclick=()=>{if(left<=0)return;if(!started){started=true;tapTimer=setInterval(()=>{left--;document.getElementById('clock').textContent='Time: '+left+'s';if(left<=0){clearInterval(tapTimer);tapTimer=null;document.getElementById('tapBtn').disabled=true;document.getElementById('tapResult').textContent='Time up! Your score: '+score;}},1000)}score++;document.getElementById('score').textContent=score;};}
+ else if(g.type==='puzzle'){box.innerHTML='<div id="miniArea"><p>Solve this number puzzle:</p><div class="big">7 + 5 = ?</div><input class="field" id="answer" type="number" placeholder="Your answer" style="max-width:170px"><button class="btn primary" id="check">CHECK</button><p id="feedback"></p></div>';document.getElementById('check').onclick=()=>document.getElementById('feedback').textContent=Number(document.getElementById('answer').value)===12?'🎉 Correct! Well done!':'Try again!';}
+ else if(g.url){box.innerHTML='<iframe id="gameFrame" title="Game frame" allow="fullscreen; gamepad" referrerpolicy="no-referrer"></iframe><p class="muted">If the game does not load, its host may block embedding. Open the game link directly instead.</p><a class="btn primary" target="_blank" rel="noopener" href="'+escapeHTML(g.url)+'">OPEN GAME IN NEW TAB ↗</a>';document.getElementById('gameFrame').src=g.url;}
+ else{box.innerHTML='<div id="miniArea"><div class="big">🚧</div><h3>Game link not added yet</h3><p class="muted">Admin Panel se is game ka hosted URL add karo, ya ise delete karke apna game add karo.</p></div>';}
+}
+function closeModal(id){document.getElementById(id).classList.remove('show');if(tapTimer){clearInterval(tapTimer);tapTimer=null;}}
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
+document.querySelectorAll('.modal').forEach(m=>m.addEventListener('click',e=>{if(e.target===m)closeModal(m.id)}));
+document.addEventListener('keydown',e=>{if(e.key==='Escape')document.querySelectorAll('.modal.show').forEach(m=>closeModal(m.id));});
+document.getElementById('search').addEventListener('input',render);
+document.querySelectorAll('.filter').forEach(b=>b.onclick=()=>{document.querySelectorAll('.filter').forEach(x=>x.classList.remove('active'));b.classList.add('active');category=b.dataset.cat;render();});
+document.getElementById('adminOpen').onclick=()=>document.getElementById('adminModal').classList.add('show');
+document.getElementById('loginBtn').onclick=()=>{if(document.getElementById('pin').value==='2468'){document.getElementById('adminLogin').hidden=true;document.getElementById('adminContent').hidden=false;renderAdminList();}else alert('Wrong PIN. Demo PIN: 2468');};
+function renderAdminList(){const el=document.getElementById('adminList');if(!el)return;el.innerHTML=games.map(g=>`<div class="adminrow"><span>${escapeHTML(g.emoji)} ${escapeHTML(g.name)}</span><button class="btn danger" style="padding:6px 9px" onclick="deleteGame('${g.id}')">DELETE</button></div>`).join('')||'<p class="muted">No games yet.</p>';}
+function deleteGame(id){if(!confirm('Delete this game from this browser?'))return;games=games.filter(g=>g.id!==id);save();render();}
+document.getElementById('addGame').onclick=()=>{
+ const name=document.getElementById('gName').value.trim(),cat=document.getElementById('gCat').value,url=document.getElementById('gUrl').value.trim(),emoji=document.getElementById('gEmoji').value.trim()||'🎮',desc=document.getElementById('gDesc').value.trim();
+ if(!name||!url){alert('Game name aur hosted Game URL dono bharna zaroori hai.');return;}
+ try{const parsed=new URL(url);if(!['https:','http:'].includes(parsed.protocol))throw Error();}catch{alert('Valid http/https game URL paste karo.');return;}
+ games.unshift({id:'g'+Date.now(),name,cat,emoji,desc:desc||'Play this browser game.',type:'external',url,plays:0,rating:0,votes:0});save();render();
+ ['gName','gUrl','gDesc'].forEach(id=>document.getElementById(id).value='');document.getElementById('gEmoji').value='🎮';alert('Game is browser ki GAMEWORLD list mein add ho gaya!');
+};
+document.getElementById('exportBtn').onclick=()=>{const blob=new Blob([JSON.stringify(games,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='gameworld-games.json';a.click();URL.revokeObjectURL(a.href);};
+document.getElementById('year').textContent=new Date().getFullYear();render();
+</script>
+</body></html>
