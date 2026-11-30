@@ -25,7 +25,18 @@ main{max-width:1180px;margin:auto;padding:26px 20px 60px}
 footer{border-top:1px solid var(--line);background:#fff;color:var(--muted);text-align:center;padding:22px;font-size:12px}
 .modal{position:fixed;inset:0;background:#11182788;z-index:20;display:none;align-items:center;justify-content:center;padding:15px}.modal.show{display:flex}.dialog{background:#fff;border-radius:20px;width:min(480px,100%);max-height:90vh;overflow:auto;padding:22px;box-shadow:0 25px 70px #0003}.dialog h2{margin:0 0 7px;font-size:21px}.dialog p{color:var(--muted);font-size:13px;line-height:1.5}.field{display:block;margin:13px 0}.field span{display:block;font-size:12px;font-weight:800;margin-bottom:6px}.field input,.field select,.field textarea{width:100%;border:1px solid var(--line);border-radius:11px;padding:12px;font:inherit;font-size:14px;outline:none;background:#fff}.field textarea{min-height:70px;resize:vertical}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}.btn{border:0;border-radius:11px;padding:11px 15px;font-weight:800;cursor:pointer;background:var(--blue);color:white}.btn.secondary{background:#eef0f6;color:#354057}.btn.danger{background:#fff0f0;color:#c43d3d}.close{float:right;border:0;background:#f1f3f8;border-radius:9px;width:32px;height:32px;font-size:18px;cursor:pointer}
 #adminPanel{display:none;margin:18px 0 24px;padding:18px;background:#fff;border:1px solid var(--line);border-radius:17px}.admin-row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.admin-list{margin-top:12px}.admin-item{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line);font-size:13px}
-#gameModal .dialog{width:min(900px,100%);padding:12px}#gameModal .gamebar{padding:5px 7px 12px;display:flex;justify-content:space-between;align-items:center}#gameFrame{width:100%;height:min(68vh,620px);border:0;border-radius:12px;background:#f5f6fa}#miniArea{padding:25px;min-height:280px;text-align:center;background:#f5f6ff;border-radius:13px}#miniArea h2{margin-top:5px}.bigbtn{font-size:19px;padding:14px 25px;border:0;border-radius:13px;background:#536dfe;color:white;font-weight:900;cursor:pointer}.small-note{font-size:11px;color:var(--muted)}
+#gameModal .dialog{width:min(1000px,100%);padding:12px;max-height:96vh}
+#gameModal .gamebar{padding:5px 7px 12px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.gamebar-tools{display:flex;align-items:center;gap:7px}
+.mode-btn{border:1px solid var(--line);background:#f5f6fb;color:#354057;border-radius:9px;padding:7px 10px;font-size:11px;font-weight:800;cursor:pointer}
+.mode-btn.active{background:#182033;color:#fff;border-color:#182033}
+#gameStage{width:100%;display:flex;justify-content:center;align-items:flex-start;overflow:auto;max-height:calc(96vh - 75px)}
+#gameFrame{display:block;width:100%;height:auto;aspect-ratio:16/9;max-height:calc(96vh - 100px);border:0;border-radius:12px;background:#f5f6fa}
+#gameStage.portrait #gameFrame{width:min(100%,420px);aspect-ratio:9/16;max-height:calc(96vh - 100px)}
+#miniArea{width:100%;padding:25px;min-height:280px;text-align:center;background:#f5f6ff;border-radius:13px}
+#gameStage.portrait #miniArea{width:min(100%,420px);min-height:0;aspect-ratio:9/16;display:flex;flex-direction:column;justify-content:center;overflow:auto}
+#miniArea h2{margin-top:5px}.bigbtn{font-size:19px;padding:14px 25px;border:0;border-radius:13px;background:#536dfe;color:white;font-weight:900;cursor:pointer}.small-note{font-size:11px;color:var(--muted)}
+@media(max-width:600px){#gameModal{padding:7px}#gameModal .dialog{padding:8px;border-radius:14px}#gameFrame{max-height:calc(92vh - 90px)}#gameStage.portrait #gameFrame{max-height:calc(92vh - 90px)}}
 @media(max-width:850px){.grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:560px){.nav{padding:11px 15px}.navlinks{gap:12px;font-size:12px}main{padding:21px 14px 45px}.topline{align-items:start;flex-direction:column}.grid{gap:11px}.art{height:112px}.emoji{font-size:49px}.game-body{padding:12px}.game h3{font-size:15px}.desc{font-size:11px;min-height:48px}.play{padding:9px 12px;font-size:12px}.pill{font-size:10px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -50,7 +61,7 @@ footer{border-top:1px solid var(--line);background:#fff;color:var(--muted);text-
 <footer id="about">© <span id="year"></span> GAMEWORLD · Play fair, have fun.</footer>
 
 <div class="modal" id="loginModal"><div class="dialog"><button class="close" data-close="loginModal">×</button><h2>Owner login</h2><p>This private page is for the website owner. Visitors do not need to log in to play.</p><form id="loginForm"><label class="field"><span>Email</span><input name="email" type="email" required autocomplete="username"></label><label class="field"><span>Password</span><input name="password" type="password" required autocomplete="current-password"></label><div class="actions"><button class="btn" type="submit">Log in</button><span class="small-note" id="loginMessage" aria-live="polite"></span></div></form></div></div>
-<div class="modal" id="gameModal"><div class="dialog"><div class="gamebar"><strong id="playingTitle">Game</strong><button class="close" data-close="gameModal">×</button></div><iframe id="gameFrame" title="Online game" allow="fullscreen; gamepad" referrerpolicy="strict-origin-when-cross-origin" style="display:none"></iframe><div id="miniArea" style="display:none"></div><p class="small-note" id="embedNote" style="padding:0 8px"></p></div></div>
+<div class="modal" id="gameModal"><div class="dialog"><div class="gamebar"><strong id="playingTitle">Game</strong><div class="gamebar-tools"><button class="mode-btn active" id="landscapeMode" type="button">16:9 Landscape</button><button class="mode-btn" id="portraitMode" type="button">9:16 Portrait</button><button class="close" data-close="gameModal">×</button></div></div><div id="gameStage" class="landscape"><iframe id="gameFrame" title="Online game" allow="fullscreen; gamepad; autoplay" referrerpolicy="strict-origin-when-cross-origin" style="display:none"></iframe><div id="miniArea" style="display:none"></div></div><p class="small-note" id="embedNote" style="padding:0 8px"></p></div></div>
 
 <script>
 const SUPABASE_URL = "https://efjipyspezifeicujpij.supabase.co";
@@ -89,9 +100,21 @@ document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{if
 document.getElementById("search").addEventListener("input",render);
 document.getElementById("filters").addEventListener("click",e=>{const b=e.target.closest("[data-cat]");if(!b)return;activeCategory=b.dataset.cat;document.querySelectorAll(".filter").forEach(x=>x.classList.toggle("active",x===b));render();});
 
+function setGameMode(mode){
+ const stage=document.getElementById("gameStage");
+ const landscape=mode==="landscape";
+ stage.classList.toggle("landscape",landscape);
+ stage.classList.toggle("portrait",!landscape);
+ document.getElementById("landscapeMode").classList.toggle("active",landscape);
+ document.getElementById("portraitMode").classList.toggle("active",!landscape);
+}
+document.getElementById("landscapeMode").addEventListener("click",()=>setGameMode("landscape"));
+document.getElementById("portraitMode").addEventListener("click",()=>setGameMode("portrait"));
+
 function playGame(id){
  const g=allGames().find(x=>String(x.id)===String(id));if(!g)return;
  document.getElementById("playingTitle").textContent=g.title;
+ setGameMode(g.kind==="external"?"landscape":"portrait");
  const frame=document.getElementById("gameFrame"),mini=document.getElementById("miniArea"),note=document.getElementById("embedNote");
  frame.style.display="none";mini.style.display="none";frame.src="";note.textContent="";
  if(g.kind==="tap"){mini.style.display="block";mini.innerHTML=`<h2>⚡ Neon Tap Challenge</h2><p>15 seconds mein jitni baar tap kar sakte ho, karo!</p><h1 id="tapScore">0</h1><p id="tapTime">Ready?</p><button class="bigbtn" id="tapBtn">START</button>`;let score=0,left=15,started=false,timer=null;const btn=document.getElementById("tapBtn");btn.onclick=()=>{if(!started){started=true;score=0;left=15;btn.textContent="TAP!";document.getElementById("tapScore").textContent=score;document.getElementById("tapTime").textContent="15 seconds left";timer=setInterval(()=>{left--;document.getElementById("tapTime").textContent=left+" seconds left";if(left<=0){clearInterval(timer);started=false;btn.textContent="PLAY AGAIN";document.getElementById("tapTime").textContent="Time up! Your score: "+score;}},1000);return;}score++;document.getElementById("tapScore").textContent=score;};}
@@ -123,28 +146,4 @@ document.getElementById("loginForm").addEventListener("submit",async e=>{
  const {data,error}=await db.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});
  if(error){msg.textContent="Login failed. Email/password check karein.";return;}
  if(!(await verifyAdmin(data.user))){await db.auth.signOut();msg.textContent="This account is not an authorized admin.";return;}
- msg.textContent="";e.target.reset();await openOwner();
-});
-document.getElementById("logoutBtn").onclick=signOut;
-document.getElementById("addForm").addEventListener("submit",async e=>{
- e.preventDefault();const msg=document.getElementById("adminMessage");msg.textContent="Adding…";
- if(!isAdmin){msg.textContent="Please log in again.";return;}
- const f=new FormData(e.target),url=String(f.get("game_url")||"").trim();
- try{const parsed=new URL(url);if(parsed.protocol!=="https:")throw new Error("Only HTTPS game links are allowed.");}
- catch(err){msg.textContent=err.message||"Valid HTTPS URL enter karein.";return;}
- const row={title:String(f.get("title")).trim(),category:String(f.get("category")),game_url:url,emoji:String(f.get("emoji")||"🎮").trim()||"🎮",description:String(f.get("description")||"").trim()};
- const {error}=await db.from("games").insert(row);
- if(error){msg.textContent="Add nahi hua. Supabase table/policy check karein.";console.error(error);return;}
- e.target.reset();e.target.elements.emoji.value="🎮";msg.textContent="Game added!";await loadGames();
-});
-async function deleteGame(id){
- if(!isAdmin||!confirm("Is game ko sab visitors ki list se delete karein?"))return;
- const {error}=await db.from("games").delete().eq("id",id);
- if(error){alert("Delete nahi hua. Supabase policy check karein.");return;}
- await loadGames();
-}
-document.getElementById("year").textContent=new Date().getFullYear();
-loadGames();
-</script>
-</body>
-</html>
+ msg.textContent="";e.target.reset();a
