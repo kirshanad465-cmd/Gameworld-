@@ -122,4 +122,96 @@ async function refreshStats(){if(!db)return;try{const [s,p]=await Promise.all([d
 function playGame(id){
  const g=allGames().find(x=>String(x.id)===String(id));if(!g)return;
  document.getElementById("playingTitle").textContent=g.title;setGameMode(g.kind==="external"?"landscape":"portrait");document.getElementById("gameModal").classList.remove("fullscreen");const key=gameKey(g);startPresence(key);recordPlay(key);
- const frame=document.getElementById("gameFrame"),mini=document.getElementById("miniArea"),note=document.getElementById("embedNote")
+ const frame=document.getElementById("gameFrame"),mini=document.getElementById("miniArea"),note=document.getElementById("embedNote");
+ frame.style.display="none";mini.style.display="none";frame.removeAttribute("srcdoc");frame.src="about:blank";note.textContent="";
+ if(g.kind==="tap"){
+  mini.style.display="block";mini.innerHTML=`<h2>⚡ Neon Tap Challenge</h2><p>15 seconds mein jitni baar tap kar sakte ho, karo!</p><h1 id="tapScore">0</h1><p id="tapTime">Ready?</p><button class="bigbtn" id="tapBtn">START</button>`;
+  let score=0,left=15,started=false,timer=null;const btn=document.getElementById("tapBtn");
+  btn.onclick=()=>{if(!started){started=true;score=0;left=15;btn.textContent="TAP!";document.getElementById("tapScore").textContent=score;document.getElementById("tapTime").textContent="15 seconds left";timer=setInterval(()=>{left--;document.getElementById("tapTime").textContent=left+" seconds left";if(left<=0){clearInterval(timer);started=false;btn.textContent="PLAY AGAIN";document.getElementById("tapTime").textContent="Time up! Your score: "+score;}},1000);return;}score++;document.getElementById("tapScore").textContent=score;};
+ }else if(g.kind==="brain"){
+  mini.style.display="block";const a=Math.floor(Math.random()*12)+3,b=Math.floor(Math.random()*9)+2,answer=a+b;
+  mini.innerHTML=`<h2>🧠 Brain Puzzle</h2><p>Correct answer choose karo:</p><h1>${a} + ${b} = ?</h1><div class="actions" style="justify-content:center">${[answer,answer+2,answer-1].sort(()=>Math.random()-.5).map(n=>`<button class="bigbtn" style="font-size:16px" data-answer="${n}">${n}</button>`).join("")}</div><p id="brainResult" aria-live="polite"></p><button class="btn secondary" id="brainAgain">New question</button>`;
+  mini.querySelectorAll("[data-answer]").forEach(x=>x.onclick=()=>{document.getElementById("brainResult").textContent=Number(x.dataset.answer)===answer?"✅ Correct! Well done.":"Try again!";});
+  document.getElementById("brainAgain").onclick=()=>playGame("builtin-brain");
+ }else if(g.kind==="placeholder"){
+  mini.style.display="block";mini.innerHTML='<h2>🏎️ Cyber Racer</h2><p>Racing game slot ready hai. Owner dashboard se apna hosted racing game add kar sakte ho.</p>';
+ }else{
+  mini.style.display="none";frame.style.display="block";if(g.game_html){frame.srcdoc=g.game_html;}else{frame.src=g.game_url;}
+  note.textContent="HTML games GAMEWORLD ke secure frame mein chalte hain. External host iframe block kar sakta hai.";
+ }
+ showModal("gameModal");
+}
+function renderAdminList(){
+ const el=document.getElementById("adminList");
+ if(!remoteGames.length){el.innerHTML='<p class="small-note">No online games added yet.</p>';return;}
+ el.innerHTML=remoteGames.map(g=>`<div class="admin-item"><span><strong>${safeText(g.title)}</strong><br><span class="small-note">${safeText(g.category)}</span></span><button class="btn danger" data-delete="${safeText(g.id)}">Delete</button></div>`).join("");
+ el.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>deleteGame(b.dataset.delete));
+}
+async function loadGames(){
+ // Render local games immediately; Supabase is optional and must never block the page.
+ remoteGames=[];render();
+ if(!db){console.warn("Supabase client unavailable; showing built-in games only.");return;}
+ try{
+  const result=await Promise.race([
+   db.from("games").select("id,title,category,game_url,game_html,logo_url,emoji,description").order("id",{ascending:false}),
+   new Promise(resolve=>setTimeout(()=>resolve({data:null,error:new Error("Supabase request timed out")}),7000))
+  ]);
+  if(result.error){console.error("Supabase games query:",result.error);return;}
+  remoteGames=Array.isArray(result.data)?result.data:[];
+ }catch(err){console.error("Could not load online games:",err);}
+ render();
+}
+async function verifyAdmin(user){
+ if(!db||!user)return false;
+ const {data,error}=await db.from("admins").select("user_id").eq("user_id",user.id).maybeSingle();
+ return !error&&!!data;
+}
+async function openOwner(){
+ if(!db){showModal("loginModal");document.getElementById("loginMessage").textContent="Supabase library load nahi hui. Internet/CDN check karein.";return;}
+ try{
+  const {data:{session}}=await db.auth.getSession();
+  if(session&&await verifyAdmin(session.user)){isAdmin=true;document.getElementById("adminPanel").style.display="block";render();hideModal("loginModal");document.getElementById("adminPanel").scrollIntoView({behavior:"smooth"});}
+  else{if(session)await db.auth.signOut();isAdmin=false;showModal("loginModal");}
+ }catch(err){console.error(err);showModal("loginModal");document.getElementById("loginMessage").textContent="Owner login service abhi connect nahi ho rahi.";}
+}
+async function signOut(){if(db)await db.auth.signOut();isAdmin=false;document.getElementById("adminPanel").style.display="none";render();}
+document.getElementById("logoutBtn").onclick=signOut;
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();const msg=document.getElementById("loginMessage");if(!db){msg.textContent="Supabase library load nahi hui.";return;}
+ const f=new FormData(e.target);msg.textContent="Checking…";
+ try{
+  const {data,error}=await db.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});
+  if(error){msg.textContent="Login failed. Email/password check karein.";return;}
+  if(!(await verifyAdmin(data.user))){await db.auth.signOut();msg.textContent="This account is not an authorized admin.";return;}
+  msg.textContent="";e.target.reset();await openOwner();
+ }catch(err){console.error(err);msg.textContent="Login service connect nahi ho rahi.";}
+});
+document.getElementById("htmlFile").addEventListener("change",e=>{const file=e.target.files&&e.target.files[0];if(!file)return;if(file.size>1500000){alert("HTML file 1.5 MB se chhoti rakhein.");e.target.value="";return;}const reader=new FileReader();reader.onload=()=>{document.getElementById("gameHtml").value=String(reader.result||"");};reader.onerror=()=>alert("HTML file read nahi ho payi.");reader.readAsText(file);});
+document.getElementById("addForm").addEventListener("submit",async e=>{
+ e.preventDefault();const msg=document.getElementById("adminMessage");msg.textContent="Adding…";
+ if(!db||!isAdmin){msg.textContent="Please log in again; database is unavailable.";return;}
+ const f=new FormData(e.target),url=String(f.get("game_url")||"").trim(),html=String(f.get("game_html")||"").trim();
+ if(!url&&!html){msg.textContent="Game URL ya HTML code/file zaroor dein.";return;}
+ if(url){try{const parsed=new URL(url);if(parsed.protocol!=="https:")throw new Error("Only HTTPS game links are allowed.");}catch(err){msg.textContent=err.message||"Valid HTTPS URL enter karein.";return;}}
+ if(html.length>1500000){msg.textContent="HTML file 1.5 MB se chhoti rakhein.";return;}
+ const logoFile=document.getElementById("logoFile").files[0];let logo_url=null;
+ try{if(logoFile){if(!logoFile.type.startsWith("image/")){msg.textContent="Logo ke liye image file chunein.";return;}if(logoFile.size>500000){msg.textContent="Logo image 500 KB se chhoti rakhein.";return;}logo_url=await new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result);r.onerror=reject;r.readAsDataURL(logoFile);});}}
+ catch(err){msg.textContent="Logo file read nahi ho payi.";return;}
+ const row={title:String(f.get("title")).trim(),category:String(f.get("category")),game_url:url||null,game_html:html||null,logo_url,emoji:String(f.get("emoji")||"🎮").trim()||"🎮",description:String(f.get("description")||"").trim()};
+ try{const {error}=await db.from("games").insert(row);if(error){msg.textContent="Add nahi hua. SQL migration aur Supabase policy check karein.";console.error(error);return;}
+ e.target.reset();e.target.elements.emoji.value="🎮";msg.textContent="Game added!";await loadGames();}
+ catch(err){console.error(err);msg.textContent="Database connection error.";}
+});
+async function deleteGame(id){
+ if(!db||!isAdmin||!confirm("Is game ko sab visitors ki list se delete karein?"))return;
+ const {error}=await db.from("games").delete().eq("id",id);
+ if(error){alert("Delete nahi hua. Supabase policy check karein.");return;}await loadGames();
+}
+document.getElementById("year").textContent=new Date().getFullYear();
+render(); // guaranteed immediate local game cards
+loadGames();refreshStats();setInterval(refreshStats,20000);
+if(location.hash==="#owner-admin")openOwner();
+window.addEventListener("hashchange",()=>{if(location.hash==="#owner-admin")openOwner();});
+</script>
+</body>
+</html>
