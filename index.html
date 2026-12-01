@@ -160,4 +160,39 @@ async function openOwner(){
   else{if(session)await db.auth.signOut();isAdmin=false;showModal("loginModal");}
  }catch(err){console.error(err);showModal("loginModal");document.getElementById("loginMessage").textContent="Owner login service abhi connect nahi ho rahi.";}
 }
-async function signOut(){if(db)await db.auth.signOut();isAdmin=false;
+async function signOut(){if(db)await db.auth.signOut();isAdmin=false;document.getElementById("adminPanel").style.display="none";render();}
+document.getElementById("logoutBtn").onclick=signOut;
+document.getElementById("loginForm").addEventListener("submit",async e=>{
+ e.preventDefault();const msg=document.getElementById("loginMessage");if(!db){msg.textContent="Supabase library load nahi hui.";return;}
+ const f=new FormData(e.target);msg.textContent="Checking…";
+ try{
+  const {data,error}=await db.auth.signInWithPassword({email:f.get("email"),password:f.get("password")});
+  if(error){msg.textContent="Login failed. Email/password check karein.";return;}
+  if(!(await verifyAdmin(data.user))){await db.auth.signOut();msg.textContent="This account is not an authorized admin.";return;}
+  msg.textContent="";e.target.reset();await openOwner();
+ }catch(err){console.error(err);msg.textContent="Login service connect nahi ho rahi.";}
+});
+document.getElementById("addForm").addEventListener("submit",async e=>{
+ e.preventDefault();const msg=document.getElementById("adminMessage");msg.textContent="Adding…";
+ if(!db||!isAdmin){msg.textContent="Please log in again; database is unavailable.";return;}
+ const f=new FormData(e.target),url=String(f.get("game_url")||"").trim();
+ try{const parsed=new URL(url);if(parsed.protocol!=="https:")throw new Error("Only HTTPS game links are allowed.");}
+ catch(err){msg.textContent=err.message||"Valid HTTPS URL enter karein.";return;}
+ const row={title:String(f.get("title")).trim(),category:String(f.get("category")),game_url:url,emoji:String(f.get("emoji")||"🎮").trim()||"🎮",description:String(f.get("description")||"").trim()};
+ try{const {error}=await db.from("games").insert(row);if(error){msg.textContent="Add nahi hua. Supabase table/policy check karein.";console.error(error);return;}
+ e.target.reset();e.target.elements.emoji.value="🎮";msg.textContent="Game added!";await loadGames();}
+ catch(err){console.error(err);msg.textContent="Database connection error.";}
+});
+async function deleteGame(id){
+ if(!db||!isAdmin||!confirm("Is game ko sab visitors ki list se delete karein?"))return;
+ const {error}=await db.from("games").delete().eq("id",id);
+ if(error){alert("Delete nahi hua. Supabase policy check karein.");return;}await loadGames();
+}
+document.getElementById("year").textContent=new Date().getFullYear();
+render(); // guaranteed immediate local game cards
+loadGames();
+if(location.hash==="#owner-admin")openOwner();
+window.addEventListener("hashchange",()=>{if(location.hash==="#owner-admin")openOwner();});
+</script>
+</body>
+</html>
