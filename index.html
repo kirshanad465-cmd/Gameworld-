@@ -52,11 +52,11 @@ footer{border-top:1px solid var(--line);background:#fff;color:var(--muted);text-
     <form id="addForm" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;margin-top:12px">
       <label class="field"><span>Game title *</span><input name="title" required maxlength="70" placeholder="Example: Space Runner"></label>
       <label class="field"><span>Category *</span><select name="category"><option>Arcade</option><option>Puzzle</option><option>Action</option><option>Other</option></select></label>
-      <label class="field"><span>Game URL (optional)</span><input name="game_url" type="url" placeholder="https://example.com/game"></label>
+      <label class="field"><span>Game URL (Play Online: official site new tab mein khulega)</span><input name="game_url" type="url" placeholder="https://example.com/game"></label>
       <label class="field"><span>Game Logo (phone gallery)</span><input id="logoFile" type="file" accept="image/*"></label>
       <label class="field"><span>Emoji fallback</span><input name="emoji" maxlength="8" value="🎮"></label>
-      <label class="field"><span>Upload HTML game file</span><input id="htmlFile" type="file" accept=".html,text/html"></label>
-      <label class="field" style="grid-column:1/-1"><span>Or paste game HTML code</span><textarea name="game_html" id="gameHtml" style="min-height:150px;font-family:monospace" placeholder="Paste complete HTML game code here"></textarea></label>
+      <label class="field"><span>Upload HTML game file (Play Here)</span><input id="htmlFile" type="file" accept=".html,text/html"></label>
+      <label class="field" style="grid-column:1/-1"><span>Or paste game HTML code (Play Here)</span><textarea name="game_html" id="gameHtml" style="min-height:150px;font-family:monospace" placeholder="Paste complete HTML game code here"></textarea></label>
       <label class="field" style="grid-column:1/-1"><span>Description</span><textarea name="description" maxlength="180" placeholder="Short game description"></textarea></label>
       <div class="actions" style="grid-column:1/-1"><button class="btn" type="submit">＋ Add game</button><span class="small-note" id="adminMessage" aria-live="polite"></span></div>
     </form><div class="admin-list" id="adminList"></div>
@@ -91,7 +91,7 @@ function render(){
  document.getElementById("gameCount").textContent=`${all.length} GAMES`;
  const grid=document.getElementById("gameGrid");
  if(!list.length){grid.innerHTML='<div class="empty">No games found. Try another search.</div>';return;}
- grid.innerHTML=list.map(g=>{const k=gameKey(g),logo=g.logo_url?`<img class="logo-img" src="${safeText(g.logo_url)}" alt="${safeText(g.title)} logo">`:`<span class="emoji">${safeText(g.emoji||"🎮")}</span>`;return `<article class="game"><div class="art"><span class="tag">${safeText(g.category||"Other")}</span>${logo}</div><div class="game-body"><h3>${safeText(g.title)}</h3><p class="desc">${safeText(g.description||"Play this game on GAMEWORLD.")}</p><div class="stats-line"><span>🟢 ${onlineByKey[k]||0} online</span><span>▶ ${statsByKey[k]||0} plays</span></div><div class="game-foot"><span class="small-note">FREE TO PLAY</span><button class="play" data-play="${safeText(g.id)}">Play now →</button></div></div></article>`;}).join("");
+ grid.innerHTML=list.map(g=>{const k=gameKey(g),logo=g.logo_url?`<img class="logo-img" src="${safeText(g.logo_url)}" alt="${safeText(g.title)} logo">`:`<span class="emoji">${safeText(g.emoji||"🎮")}</span>`;return `<article class="game"><div class="art"><span class="tag">${safeText(g.category||"Other")}</span>${logo}</div><div class="game-body"><h3>${safeText(g.title)}</h3><p class="desc">${safeText(g.description||"Play this game on GAMEWORLD.")}</p><div class="stats-line"><span>🟢 ${onlineByKey[k]||0} online</span><span>▶ ${statsByKey[k]||0} plays</span></div><div class="game-foot"><span class="small-note">FREE TO PLAY</span><button class="play" data-play="${safeText(g.id)}">${g.kind==="external"?(g.game_html?"Play Here →":"Play Online ↗"):"Play Here →"}</button></div></div></article>`;}).join("");
  grid.querySelectorAll("[data-play]").forEach(b=>b.addEventListener("click",()=>playGame(b.dataset.play)));
  if(isAdmin)renderAdminList();
 }
@@ -121,7 +121,20 @@ async function refreshStats(){if(!db)return;try{const [s,p]=await Promise.all([d
 
 function playGame(id){
  const g=allGames().find(x=>String(x.id)===String(id));if(!g)return;
- document.getElementById("playingTitle").textContent=g.title;setGameMode(g.kind==="external"?"landscape":"portrait");document.getElementById("gameModal").classList.remove("fullscreen");const key=gameKey(g);startPresence(key);recordPlay(key);
+ const key=gameKey(g);
+
+ // URL-only games open on their official website in a new tab.
+ // Uploaded/pasted HTML games continue to run inside GAMEWORLD.
+ if(g.kind==="external"&&!g.game_html){
+  recordPlay(key);
+  const opened=window.open(g.game_url,"_blank","noopener,noreferrer");
+  if(!opened){
+   alert("Browser ne new tab block kar diya. Pop-ups allow karein, ya game link ko copy karke Chrome mein kholein.");
+  }
+  return;
+ }
+
+ document.getElementById("playingTitle").textContent=g.title;setGameMode("portrait");document.getElementById("gameModal").classList.remove("fullscreen");startPresence(key);recordPlay(key);
  const frame=document.getElementById("gameFrame"),mini=document.getElementById("miniArea"),note=document.getElementById("embedNote");
  frame.style.display="none";mini.style.display="none";frame.removeAttribute("srcdoc");frame.src="about:blank";note.textContent="";
  if(g.kind==="tap"){
