@@ -52,11 +52,11 @@ footer{border-top:1px solid var(--line);background:#fff;color:var(--muted);text-
     <form id="addForm" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 12px;margin-top:12px">
       <label class="field"><span>Game title *</span><input name="title" required maxlength="70" placeholder="Example: Space Runner"></label>
       <label class="field"><span>Category *</span><select name="category"><option>Arcade</option><option>Puzzle</option><option>Action</option><option>Other</option></select></label>
-      <label class="field"><span>Game URL (Play Online: official site new tab mein khulega)</span><input name="game_url" type="url" placeholder="https://example.com/game"></label>
+      <label class="field"><span>Game URL (optional)</span><input name="game_url" type="url" placeholder="https://example.com/game"></label>
       <label class="field"><span>Game Logo (phone gallery)</span><input id="logoFile" type="file" accept="image/*"></label>
       <label class="field"><span>Emoji fallback</span><input name="emoji" maxlength="8" value="🎮"></label>
-      <label class="field"><span>Upload HTML game file (Play Here)</span><input id="htmlFile" type="file" accept=".html,text/html"></label>
-      <label class="field" style="grid-column:1/-1"><span>Or paste game HTML code (Play Here)</span><textarea name="game_html" id="gameHtml" style="min-height:150px;font-family:monospace" placeholder="Paste complete HTML game code here"></textarea></label>
+      <label class="field"><span>Upload HTML game file</span><input id="htmlFile" type="file" accept=".html,text/html"></label>
+      <label class="field" style="grid-column:1/-1"><span>Or paste game HTML code</span><textarea name="game_html" id="gameHtml" style="min-height:150px;font-family:monospace" placeholder="Paste complete HTML game code here"></textarea></label>
       <label class="field" style="grid-column:1/-1"><span>Description</span><textarea name="description" maxlength="180" placeholder="Short game description"></textarea></label>
       <div class="actions" style="grid-column:1/-1"><button class="btn" type="submit">＋ Add game</button><span class="small-note" id="adminMessage" aria-live="polite"></span></div>
     </form><div class="admin-list" id="adminList"></div>
@@ -78,11 +78,14 @@ const builtInGames = [
  {id:"builtin-racer",title:"Cyber Racer",category:"Action",emoji:"🏎️",description:"A racing game slot. Add your own hosted racing game from the owner dashboard.",kind:"placeholder"}
 ];
 let remoteGames=[], activeCategory="All", isAdmin=false;
+let hiddenBuiltInIds=new Set();
 let statsByKey={}, onlineByKey={}, heartbeatTimer=null, currentGameKey=null;
-const visitorId=(()=>{try{let v=localStorage.getItem("gw_visitor_id");if(!v){v=(crypto.randomUUID?crypto.randomUUID():"v-"+Date.now()+"-"+Math.random().toString(16).slice(2));localStorage.setItem("gw_visitor_id",v);}return v;}catch(e){return "v-"+Math.random().toString(16).slice(2);}})();
+function makeGameworldId(prefix){return prefix+"-"+(window.crypto&&crypto.randomUUID?crypto.randomUUID():Date.now()+"-"+Math.random().toString(16).slice(2));}
+const visitorId=(()=>{try{let v=localStorage.getItem("gw_visitor_id");if(!v){v=makeGameworldId("visitor");localStorage.setItem("gw_visitor_id",v);}return v;}catch(e){return makeGameworldId("visitor");}})();
+const presenceId=(()=>{try{let v=sessionStorage.getItem("gw_tab_presence_id");if(!v){v=makeGameworldId("tab");sessionStorage.setItem("gw_tab_presence_id",v);}return v;}catch(e){return makeGameworldId("tab");}})();
 function gameKey(g){return g.kind==="external"?"remote-"+g.id:g.id;}
 function safeText(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function allGames(){return [...builtInGames,...remoteGames.map(g=>({...g,kind:"external"}))];}
+function allGames(){return [...remoteGames.map(g=>({...g,kind:"external"})),...builtInGames.filter(g=>!hiddenBuiltInIds.has(g.id))];}
 function render(){
  const search=document.getElementById("search");
  const q=search ? search.value.trim().toLowerCase() : "";
@@ -91,7 +94,7 @@ function render(){
  document.getElementById("gameCount").textContent=`${all.length} GAMES`;
  const grid=document.getElementById("gameGrid");
  if(!list.length){grid.innerHTML='<div class="empty">No games found. Try another search.</div>';return;}
- grid.innerHTML=list.map(g=>{const k=gameKey(g),logo=g.logo_url?`<img class="logo-img" src="${safeText(g.logo_url)}" alt="${safeText(g.title)} logo">`:`<span class="emoji">${safeText(g.emoji||"🎮")}</span>`;return `<article class="game"><div class="art"><span class="tag">${safeText(g.category||"Other")}</span>${logo}</div><div class="game-body"><h3>${safeText(g.title)}</h3><p class="desc">${safeText(g.description||"Play this game on GAMEWORLD.")}</p><div class="stats-line"><span>🟢 ${onlineByKey[k]||0} online</span><span>▶ ${statsByKey[k]||0} plays</span></div><div class="game-foot"><span class="small-note">FREE TO PLAY</span><button class="play" data-play="${safeText(g.id)}">${g.kind==="external"?(g.game_html?"Play Here →":"Play Online ↗"):"Play Here →"}</button></div></div></article>`;}).join("");
+ grid.innerHTML=list.map(g=>{const k=gameKey(g),logo=g.logo_url?`<img class="logo-img" src="${safeText(g.logo_url)}" alt="${safeText(g.title)} logo">`:`<span class="emoji">${safeText(g.emoji||"🎮")}</span>`;return `<article class="game"><div class="art"><span class="tag">${safeText(g.category||"Other")}</span>${logo}</div><div class="game-body"><h3>${safeText(g.title)}</h3><p class="desc">${safeText(g.description||"Play this game on GAMEWORLD.")}</p><div class="stats-line"><span>🟢 ${onlineByKey[k]||0} online</span><span>▶ ${statsByKey[k]||0} plays</span></div><div class="game-foot"><span class="small-note">FREE TO PLAY</span><button class="play" data-play="${safeText(g.id)}">Play now →</button></div></div></article>`;}).join("");
  grid.querySelectorAll("[data-play]").forEach(b=>b.addEventListener("click",()=>playGame(b.dataset.play)));
  if(isAdmin)renderAdminList();
 }
@@ -113,7 +116,7 @@ document.getElementById("portraitMode").addEventListener("click",()=>setGameMode
 document.getElementById("fullScreenBtn").addEventListener("click",async()=>{const modal=document.getElementById("gameModal");modal.classList.add("fullscreen");try{if(!document.fullscreenElement&&modal.requestFullscreen)await modal.requestFullscreen();}catch(e){/* CSS fullscreen fallback remains active */}});
 document.addEventListener("fullscreenchange",()=>{if(!document.fullscreenElement)document.getElementById("gameModal").classList.remove("fullscreen");});
 function stopPresence(){if(heartbeatTimer){clearInterval(heartbeatTimer);heartbeatTimer=null;}currentGameKey=null;}
-async function sendHeartbeat(){if(!db||!currentGameKey)return;try{await db.rpc("gameworld_heartbeat",{p_game_key:currentGameKey,p_visitor_id:visitorId});}catch(e){console.warn("Presence heartbeat:",e);}}
+async function sendHeartbeat(){if(!db||!currentGameKey)return;try{await db.rpc("gameworld_heartbeat",{p_game_key:currentGameKey,p_visitor_id:presenceId});}catch(e){console.warn("Presence heartbeat:",e);}}
 async function startPresence(key){stopPresence();currentGameKey=key;await sendHeartbeat();heartbeatTimer=setInterval(sendHeartbeat,20000);}
 async function recordPlay(key){if(!db)return;try{await db.rpc("gameworld_record_play",{p_game_key:key,p_visitor_id:visitorId});}catch(e){console.warn("Play counter:",e);}}
 async function refreshStats(){if(!db)return;try{const [s,p]=await Promise.all([db.from("game_stats").select("game_key,total_plays"),db.from("game_presence").select("game_key,visitor_id,last_seen")]);if(!s.error){statsByKey={};(s.data||[]).forEach(x=>statsByKey[x.game_key]=Number(x.total_plays)||0);}if(!p.error){onlineByKey={};const cutoff=Date.now()-60000;const unique={};(p.data||[]).forEach(x=>{if(new Date(x.last_seen).getTime()>cutoff){unique[x.game_key]??=new Set();unique[x.game_key].add(x.visitor_id);}});Object.keys(unique).forEach(k=>onlineByKey[k]=unique[k].size);}render();}catch(e){console.warn("Stats refresh:",e);}}
@@ -121,20 +124,7 @@ async function refreshStats(){if(!db)return;try{const [s,p]=await Promise.all([d
 
 function playGame(id){
  const g=allGames().find(x=>String(x.id)===String(id));if(!g)return;
- const key=gameKey(g);
-
- // URL-only games open on their official website in a new tab.
- // Uploaded/pasted HTML games continue to run inside GAMEWORLD.
- if(g.kind==="external"&&!g.game_html){
-  recordPlay(key);
-  const opened=window.open(g.game_url,"_blank","noopener,noreferrer");
-  if(!opened){
-   alert("Browser ne new tab block kar diya. Pop-ups allow karein, ya game link ko copy karke Chrome mein kholein.");
-  }
-  return;
- }
-
- document.getElementById("playingTitle").textContent=g.title;setGameMode("portrait");document.getElementById("gameModal").classList.remove("fullscreen");startPresence(key);recordPlay(key);
+ document.getElementById("playingTitle").textContent=g.title;setGameMode(g.kind==="external"?"landscape":"portrait");document.getElementById("gameModal").classList.remove("fullscreen");const key=gameKey(g);startPresence(key);recordPlay(key);
  const frame=document.getElementById("gameFrame"),mini=document.getElementById("miniArea"),note=document.getElementById("embedNote");
  frame.style.display="none";mini.style.display="none";frame.removeAttribute("srcdoc");frame.src="about:blank";note.textContent="";
  if(g.kind==="tap"){
@@ -156,21 +146,26 @@ function playGame(id){
 }
 function renderAdminList(){
  const el=document.getElementById("adminList");
- if(!remoteGames.length){el.innerHTML='<p class="small-note">No online games added yet.</p>';return;}
- el.innerHTML=remoteGames.map(g=>`<div class="admin-item"><span><strong>${safeText(g.title)}</strong><br><span class="small-note">${safeText(g.category)}</span></span><button class="btn danger" data-delete="${safeText(g.id)}">Delete</button></div>`).join("");
+ const remoteHtml=remoteGames.map(g=>`<div class="admin-item"><span><strong>${safeText(g.title)}</strong><br><span class="small-note">${safeText(g.category)} · Uploaded game</span></span><button class="btn danger" data-delete="${safeText(g.id)}">Delete</button></div>`).join("");
+ const builtInHtml=builtInGames.map(g=>{const hidden=hiddenBuiltInIds.has(g.id);return `<div class="admin-item"><span><strong>${safeText(g.title)}</strong><br><span class="small-note">${safeText(g.category)} · Built-in game · ${hidden?"Hidden":"Visible"}</span></span><button class="btn ${hidden?"secondary":"danger"}" data-builtin="${safeText(g.id)}">${hidden?"Restore":"Delete"}</button></div>`;}).join("");
+ el.innerHTML=(remoteHtml||'<p class="small-note">No uploaded games yet.</p>')+'<p class="small-note" style="margin-top:16px;font-weight:800">BUILT-IN GAMES</p>'+builtInHtml;
  el.querySelectorAll("[data-delete]").forEach(b=>b.onclick=()=>deleteGame(b.dataset.delete));
+ el.querySelectorAll("[data-builtin]").forEach(b=>b.onclick=()=>toggleBuiltIn(b.dataset.builtin));
 }
 async function loadGames(){
  // Render local games immediately; Supabase is optional and must never block the page.
- remoteGames=[];render();
+ remoteGames=[];hiddenBuiltInIds=new Set();render();
  if(!db){console.warn("Supabase client unavailable; showing built-in games only.");return;}
  try{
   const result=await Promise.race([
-   db.from("games").select("id,title,category,game_url,game_html,logo_url,emoji,description").order("id",{ascending:false}),
+   db.from("games").select("id,title,category,game_url,game_html,logo_url,emoji,description,created_at").order("created_at",{ascending:false}),
    new Promise(resolve=>setTimeout(()=>resolve({data:null,error:new Error("Supabase request timed out")}),7000))
   ]);
   if(result.error){console.error("Supabase games query:",result.error);return;}
   remoteGames=Array.isArray(result.data)?result.data:[];
+  const hiddenResult=await db.from("gameworld_hidden_builtins").select("game_id");
+  if(!hiddenResult.error)hiddenBuiltInIds=new Set((hiddenResult.data||[]).map(x=>x.game_id));
+  else console.warn("Built-in visibility table is not ready:",hiddenResult.error);
  }catch(err){console.error("Could not load online games:",err);}
  render();
 }
@@ -218,7 +213,15 @@ document.getElementById("addForm").addEventListener("submit",async e=>{
 async function deleteGame(id){
  if(!db||!isAdmin||!confirm("Is game ko sab visitors ki list se delete karein?"))return;
  const {error}=await db.from("games").delete().eq("id",id);
- if(error){alert("Delete nahi hua. Supabase policy check karein.");return;}await loadGames();
+ if(error){alert("Delete nahi hua. Supabase RLS policy check karein.");console.error(error);return;}await loadGames();
+}
+async function toggleBuiltIn(id){
+ if(!db||!isAdmin)return;
+ const hidden=hiddenBuiltInIds.has(id);
+ if(!confirm(hidden?"Is built-in game ko wapas sab visitors ko dikhayein?":"Is built-in game ko sab visitors ki website se hide karein?"))return;
+ const result=hidden?await db.from("gameworld_hidden_builtins").delete().eq("game_id",id):await db.from("gameworld_hidden_builtins").insert({game_id:id});
+ if(result.error){alert("Badlav save nahi hua. Supabase SQL setup aur admin policy check karein.");console.error(result.error);return;}
+ await loadGames();
 }
 document.getElementById("year").textContent=new Date().getFullYear();
 render(); // guaranteed immediate local game cards
