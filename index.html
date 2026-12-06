@@ -367,7 +367,7 @@ document.querySelectorAll(".modal").forEach(m=>
    if(m.id==="gameModal")closeGame(false);
    else hideModal(m.id);
   }
- });
+ }));
 
 document.getElementById("search").addEventListener("input",render);
 document.getElementById("filters").addEventListener("click",e=>{
@@ -483,4 +483,4 @@ function closeGame(fromPopstate=false){
   gameHistoryActive=false;
   closingFromPopstate=true;
   history.back();
-  setTimeout(()=>{closingFromPopstate=false;},100);
+  setTimeout(()=>{closingFromPopstate=false;},100)
